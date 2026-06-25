@@ -118,7 +118,6 @@
     </div>
 
     <script>
-        // METTEZ ".png" à la pIace de ".jpg" si vos fichiers sont des PNG !
         const extension = ".jpg"; 
 
         const gameData = {
@@ -134,12 +133,14 @@
         };
 
         let timerInterval = null;
-        let isAlertActive = false;
 
         // DATE CONFIGURÉE : 3 Juillet 2026 à 16h00
-        const dateFin = new Date("2026-06-25T12:00:00").getTime();
+        const dateFin = new Date("2026-07-03T16:00:00").getTime();
 
-        window.onload = function() { renderInstagramFeed(); };
+        window.onload = function() { 
+            renderInstagramFeed(); 
+            checkSavedState(); // Vérifie l'état de la page au chargement
+        };
 
         function renderInstagramFeed() {
             const feedGrid = document.getElementById('view-feed');
@@ -152,6 +153,22 @@
                     </div>
                 `;
             });
+        }
+
+        // Vérifie si l'alerte ou la victoire étaient déjà actives avant le rafraîchissement
+        function checkSavedState() {
+            const gameState = localStorage.getItem('instagram_game_state');
+            
+            if (gameState === 'alert_active') {
+                document.getElementById('alert-zone').style.display = 'block';
+                document.getElementById('crypto-input').placeholder = "Code d'urgence...";
+                startCountdown();
+            } else if (gameState === 'victory') {
+                document.getElementById('alert-zone').style.display = 'none';
+                document.getElementById('victory-zone').style.display = 'block';
+                document.getElementById('crypto-input').style.display = 'none';
+                document.getElementById('crypto-btn').style.display = 'none';
+            }
         }
 
         function openPost(id) {
@@ -183,16 +200,19 @@
 
         function validateCryptoCode() {
             const input = document.getElementById('crypto-input').value.trim().toLowerCase();
+            const currentState = localStorage.getItem('instagram_game_state');
+
             if (input === 'montserrat') {
-                if (!isAlertActive) {
+                if (currentState !== 'alert_active' && currentState !== 'victory') {
+                    localStorage.setItem('instagram_game_state', 'alert_active'); // Sauvegarde l'état rouge
                     document.getElementById('alert-zone').style.display = 'block';
                     document.getElementById('crypto-input').value = '';
                     document.getElementById('crypto-input').placeholder = "Code d'urgence...";
-                    isAlertActive = true;
                     startCountdown();
                 }
-            } else if ((input === 'trésor' || input === 'tresor') && isAlertActive) {
+            } else if ((input === 'trésor' || input === 'tresor') && currentState === 'alert_active') {
                 clearInterval(timerInterval);
+                localStorage.setItem('instagram_game_state', 'victory'); // Sauvegarde la victoire
                 document.getElementById('alert-zone').style.display = 'none';
                 document.getElementById('victory-zone').style.display = 'block';
                 document.getElementById('crypto-input').style.display = 'none';
@@ -205,10 +225,7 @@
 
         function startCountdown() {
             updateTimerDisplay(); 
-            
-            timerInterval = setInterval(() => {
-                updateTimerDisplay();
-            }, 1000);
+            timerInterval = setInterval(updateTimerDisplay, 1000);
         }
 
         function updateTimerDisplay() {
@@ -221,7 +238,6 @@
                 return;
             }
 
-            // Calcul global des heures restantes (qui dépassera 24h si la cible est éloignée)
             let hrs = Math.floor(distance / (1000 * 60 * 60));
             let mins = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
             let secs = Math.floor((distance % (1000 * 60)) / 1000);
